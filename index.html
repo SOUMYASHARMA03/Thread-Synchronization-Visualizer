@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thread Synchronization Visualizer</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<h1>Thread Synchronization Visualizer</h1>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('semaphore')">Semaphore</button>
+  <button class="tab" onclick="switchTab('mutex')">Mutex</button>
+  <button class="tab" onclick="switchTab('monitor')">Monitor</button>
+</div>
+
+<!-- SEMAPHORE -->
+<div id="panel-semaphore" class="panel active">
+  <div class="info-box">
+    A <strong>counting semaphore</strong> limits concurrent access to N slots.
+    Threads decrement the count to acquire; blocked if count=0; increment on release.
+    Here N=2 with 3 threads competing.
+  </div>
+  <div class="controls">
+    <button class="btn primary" onclick="sema.start()">&#9654; Run</button>
+    <button class="btn" onclick="sema.pause()">&#10074;&#10074; Pause</button>
+    <button class="btn" onclick="sema.reset()">&#10226; Reset</button>
+    <div class="speed-wrap">
+      Speed
+      <input type="range" min="0.5" max="3" step="0.5" value="1" style="width:80px" oninput="setSpeed(this.value)">
+      <span id="speed-lbl">1x</span>
+    </div>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-swatch" style="background:#B5D4F4"></div>Thread 1</div>
+    <div class="leg-item"><div class="leg-swatch" style="background:#9FE1CB"></div>Thread 2</div>
+    <div class="leg-item"><div class="leg-swatch" style="background:#F5C4B3"></div>Thread 3</div>
+    <div class="leg-item"><div class="leg-swatch" style="background:repeating-linear-gradient(45deg,#D3D1C7 0px,#D3D1C7 4px,#F1EFE8 4px,#F1EFE8 8px)"></div>Waiting (blocked)</div>
+  </div>
+  <div class="vis-area">
+    <div class="lanes">
+      <div class="lane">
+        <div class="lane-label">Thread 1</div>
+        <div class="lane-track"><div class="thread-block t1-color" id="sema-t1" style="left:0;width:20%">T1</div></div>
+      </div>
+      <div class="lane">
+        <div class="lane-label">Thread 2</div>
+        <div class="lane-track"><div class="thread-block t2-color" id="sema-t2" style="left:0;width:20%">T2</div></div>
+      </div>
+      <div class="lane">
+        <div class="lane-label">Thread 3</div>
+        <div class="lane-track"><div class="thread-block t3-color" id="sema-t3" style="left:0;width:20%">T3</div></div>
+      </div>
+    </div>
+    <div class="resource-box">
+      <div class="res-title">Semaphore</div>
+      <div class="res-val" id="sema-count">2</div>
+      <div style="font-size:10px;color:#999;margin-bottom:6px">permits left</div>
+      <div class="res-bar"><div class="res-fill" id="sema-bar" style="width:100%;background:#378ADD"></div></div>
+      <div style="margin-top:8px;font-size:10px;color:#999">Max: 2</div>
+    </div>
+  </div>
+  <div class="timeline"><div class="timeline-head" id="sema-head" style="left:0"></div></div>
+  <div class="log" id="sema-log"></div>
+</div>
+
+<!-- MUTEX -->
+<div id="panel-mutex" class="panel">
+  <div class="info-box">
+    A <strong>mutex</strong> (mutual exclusion lock) is a binary semaphore with ownership.
+    Only one thread holds the lock at a time; others block.
+    Ownership ensures only the locker can unlock.
+  </div>
+  <div class="controls">
+    <button class="btn primary" onclick="mutx.start()">&#9654; Run</button>
+    <button class="btn" onclick="mutx.pause()">&#10074;&#10074; Pause</button>
+    <button class="btn" onclick="mutx.reset()">&#10226; Reset</button>
+    <div class="speed-wrap">
+      Speed
+      <input type="range" min="0.5" max="3" step="0.5" value="1" style="width:80px" oninput="setSpeed(this.value)">
+      <span id="speed-lbl2">1x</span>
+    </div>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-swatch" style="background:#B5D4F4"></div>Thread 1</div>
+    <div class="leg-item"><div class="leg-swatch" style="background:#9FE1CB"></div>Thread 2</div>
+    <div class="leg-item"><div class="leg-swatch" style="background:repeating-linear-gradient(45deg,#D3D1C7 0px,#D3D1C7 4px,#F1EFE8 4px,#F1EFE8 8px)"></div>Waiting for lock</div>
+  </div>
+  <div class="vis-area">
+    <div class="lanes">
+      <div class="lane">
+        <div class="lane-label">Thread 1</div>
+        <div class="lane-track"><div class="thread-block t1-color" id="mutx-t1" style="left:0;width:20%">T1</div></div>
+      </div>
+      <div class="lane">
+        <div class="lane-label">Thread 2</div>
+        <div class="lane-track"><div class="thread-block t2-color" id="mutx-t2" style="left:0;width:20%">T2</div></div>
+      </div>
+      <div class="lane" style="margin-top:8px">
+        <div class="lane-label" style="font-size:10px">Critical<br>section</div>
+        <div class="lane-track" style="background:transparent;border-color:transparent;display:flex;align-items:center;padding:0 8px">
+          <div id="cs-zone" style="flex:1;height:32px;border:1.5px dashed #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;position:relative;transition:border-color .3s">
+            <span style="font-size:10px;color:#999" id="cs-label">empty</span>
+            <div id="cs-thread" style="display:none;position:absolute;inset:3px;border-radius:4px;align-items:center;justify-content:center;font-size:11px;font-weight:500"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="resource-box">
+      <div class="res-title">Mutex</div>
+      <div class="lock-icon" id="mutex-icon">&#128275;</div>
+      <div style="font-size:11px;text-align:center;color:#666" id="mutex-state">Unlocked</div>
+      <div style="margin-top:8px;font-size:10px;color:#999;text-align:center">Owner:<br><span id="mutex-owner">-</span></div>
+    </div>
+  </div>
+  <div class="timeline"><div class="timeline-head" id="mutx-head" style="left:0"></div></div>
+  <div class="log" id="mutx-log"></div>
+</div>
+
+<!-- MONITOR -->
+<div id="panel-monitor" class="panel">
+  <div class="info-box">
+    A <strong>monitor</strong> bundles a mutex with condition variables.
+    Threads <em>wait()</em> on a condition (releasing the lock), and are <em>signal()</em>-ed
+    when the condition may hold - classic producer/consumer pattern.
+  </div>
+  <div class="controls">
+    <button class="btn primary" onclick="mon.start()">&#9654; Run</button>
+    <button class="btn" onclick="mon.pause()">&#10074;&#10074; Pause</button>
+    <button class="btn" onclick="mon.reset()">&#10226; Reset</button>
+    <div class="speed-wrap">
+      Speed
+      <input type="range" min="0.5" max="3" step="0.5" value="1" style="width:80px" oninput="setSpeed(this.value)">
+      <span id="speed-lbl3">1x</span>
+    </div>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-swatch" style="background:#B5D4F4"></div>Producer</div>
+    <div class="leg-item"><div class="leg-swatch" style="background:#9FE1CB"></div>Consumer</div>
+    <div class="leg-item"><div class="leg-swatch" style="background:repeating-linear-gradient(45deg,#D3D1C7 0px,#D3D1C7 4px,#F1EFE8 4px,#F1EFE8 8px)"></div>Waiting on condition</div>
+  </div>
+  <div class="vis-area">
+    <div style="flex:1">
+      <div class="lanes">
+        <div class="lane">
+          <div class="lane-label">Producer</div>
+          <div class="lane-track"><div class="thread-block t1-color" id="mon-prod" style="left:0;width:20%">P</div></div>
+        </div>
+        <div class="lane">
+          <div class="lane-label">Consumer</div>
+          <div class="lane-track"><div class="thread-block t2-color" id="mon-cons" style="left:0;width:20%">C</div></div>
+        </div>
+      </div>
+      <div style="margin-top:10px;border:0.5px solid #ccc;border-radius:8px;padding:8px 10px;background:#fff">
+        <div style="font-size:11px;color:#666;margin-bottom:6px">Buffer (capacity 3)</div>
+        <div style="display:flex;gap:6px">
+          <div id="buf0" class="buf-slot"></div>
+          <div id="buf1" class="buf-slot"></div>
+          <div id="buf2" class="buf-slot"></div>
+        </div>
+        <div style="margin-top:6px;font-size:10px;color:#999">Items: <span id="buf-count">0</span>/3</div>
+      </div>
+      <div class="monitor-conds">
+        <div class="cond-row">
+          <span style="width:80px;font-size:11px;color:#666">notFull:</span>
+          <div class="cond-queue" id="cond-notfull"></div>
+          <span style="font-size:10px;color:#999" id="notfull-txt"></span>
+        </div>
+        <div class="cond-row">
+          <span style="width:80px;font-size:11px;color:#666">notEmpty:</span>
+          <div class="cond-queue" id="cond-notempty"></div>
+          <span style="font-size:10px;color:#999" id="notempty-txt"></span>
+        </div>
+      </div>
+    </div>
+    <div class="resource-box">
+      <div class="res-title">Monitor</div>
+      <div class="lock-icon" id="mon-icon">&#128275;</div>
+      <div style="font-size:11px;text-align:center;color:#666" id="mon-mutex-state">Unlocked</div>
+      <div style="margin-top:8px;font-size:10px;color:#999;text-align:center">Owner:<br><span id="mon-owner">-</span></div>
+      <div style="margin-top:10px;font-size:10px;color:#999">Signals sent:<br><span id="signal-count" style="font-size:16px;font-weight:500">0</span></div>
+    </div>
+  </div>
+  <div class="timeline"><div class="timeline-head" id="mon-head" style="left:0"></div></div>
+  <div class="log" id="mon-log"></div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/semaphore.js"></script>
+<script src="js/mutex.js"></script>
+<script src="js/monitor.js"></script>
+<script src="js/main.js"></script>
+
+</body>
+</html>

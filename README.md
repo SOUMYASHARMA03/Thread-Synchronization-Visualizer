@@ -63,6 +63,12 @@ No installation is required.
 
 ---
 
+
+## 🌐 Live Demo
+
+🔗 https://soumyasharma03.github.io/Thread-Synchronization-Visualizer/
+
+
 ## 📚 Concepts Covered
 
 - Thread Synchronization
